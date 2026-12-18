@@ -1,0 +1,6 @@
+solution,reverse_flow_hours,max_export_kw,max_import_kw,max_voltage_V,min_voltage_V,max_cable_loading_pct,max_transformer_loading_pct,voltage_ok,losses_kwh,solar_thrown_away_kwh,exported_kwh
+1. Do nothing,12,87.7,4.1,255.9,233.5,87.0,34.2,False,55.5,0.0,685.3
+2. Home batteries (10 kWh),9,87.7,2.9,255.9,233.5,87.0,34.2,False,50.6,0.0,564.0
+3. Smart batteries (10 kWh),12,61.6,2.9,249.4,233.8,61.6,24.2,True,43.5,0.0,570.1
+4. Volt/VAr control,12,86.7,4.1,253.2,233.5,91.9,36.2,False,60.4,0.0,680.7
+5. Export limit (5 kW),12,57.7,4.1,248.7,233.5,57.4,22.6,True,41.4,151.3,547.1

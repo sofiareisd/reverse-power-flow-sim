@@ -1,0 +1,19 @@
+season,cars,charging,reverse_flow_hours,max_export_kw,max_import_kw,max_voltage_V,min_voltage_V,max_cable_loading_pct,max_transformer_loading_pct,voltage_ok,losses_kwh
+summer,0,none,12,52.2,4.1,247.4,233.5,51.9,20.4,True,32.5
+summer,3,"dumb (19h, 7.4 kW)",11,52.2,18.1,247.4,229.5,51.9,20.4,True,33.0
+summer,3,"smart (10h-16h, 2 kW)",12,46.6,4.1,245.9,233.5,46.4,18.2,True,30.5
+summer,6,"dumb (19h, 7.4 kW)",11,52.2,41.3,247.4,223.4,51.9,20.4,True,34.5
+summer,6,"smart (10h-16h, 2 kW)",12,42.7,4.1,245.0,233.5,42.5,16.7,True,28.6
+summer,9,"dumb (19h, 7.4 kW)",11,52.2,65.5,247.4,216.7,67.4,26.8,True,37.6
+summer,9,"smart (10h-16h, 2 kW)",12,42.7,4.1,245.0,233.5,42.5,16.7,True,26.9
+summer,12,"dumb (19h, 7.4 kW)",11,52.2,90.8,247.4,209.9,93.4,37.1,True,42.2
+summer,12,"smart (10h-16h, 2 kW)",12,42.7,4.1,245.0,233.5,42.5,16.7,True,25.6
+winter,0,none,9,46.3,6.3,245.9,232.9,46.1,18.1,True,28.4
+winter,3,"dumb (19h, 7.4 kW)",9,46.3,29.0,245.9,226.7,46.1,18.1,True,29.3
+winter,3,"smart (10h-16h, 2 kW)",9,40.6,6.3,244.4,232.9,40.5,15.9,True,26.6
+winter,6,"dumb (19h, 7.4 kW)",9,46.3,52.6,245.9,220.5,53.7,21.5,True,31.4
+winter,6,"smart (10h-16h, 2 kW)",9,34.9,6.3,242.9,232.9,34.9,13.7,True,25.0
+winter,9,"dumb (19h, 7.4 kW)",9,46.3,77.3,245.9,213.6,79.1,31.4,True,35.1
+winter,9,"smart (10h-16h, 2 kW)",9,29.2,6.3,241.4,232.9,29.4,11.6,True,23.6
+winter,12,"dumb (19h, 7.4 kW)",9,46.3,103.1,245.9,206.6,105.8,41.9,False,40.4
+winter,12,"smart (10h-16h, 2 kW)",9,23.4,6.3,240.1,232.9,24.0,9.5,True,22.6

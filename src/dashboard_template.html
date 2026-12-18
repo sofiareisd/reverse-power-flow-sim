@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverse Power Flow Simulator | LV feeder dashboard</title>
+<script>/*PLOTLY_JS*/</script>
+<style>
+:root{
+  --dark:#1b4332; --g1:#2d6a4f; --g2:#52b788; --g3:#95d5b2; --g4:#d8f3dc; --g5:#f1f8f4;
+  --grey:#6b7280; --lgrey:#b8bec6; --line:#e5e7eb; --bg:#f4f7f5; --text:#1f2937;
+  --ok:#40916c; --warn:#e0a526; --bad:#c0392b;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.app{display:flex;min-height:100vh}
+/* sidebar */
+aside{width:232px;flex:0 0 232px;background:#fff;border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 22px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:var(--dark);display:grid;place-items:center}
+.brand b{display:block;font-size:14px;color:var(--dark)} .brand span{font-size:11px;color:var(--grey)}
+.navlabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--lgrey);padding:14px 10px 6px}
+.nav{display:flex;align-items:center;gap:11px;width:100%;padding:9px 10px;border:none;background:none;border-radius:8px;
+     color:var(--grey);font:inherit;cursor:pointer;text-align:left}
+.nav svg{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav:hover{background:var(--g5);color:var(--dark)}
+.nav.active{background:var(--g4);color:var(--dark);font-weight:600}
+/* main */
+main{flex:1;min-width:0;padding:22px 28px 40px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.topbar h1{margin:0;font-size:21px;font-weight:600;color:var(--dark)}
+.topbar p{margin:4px 0 0;color:var(--grey);font-size:13px}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ctl{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:flex;flex-direction:column;min-width:150px}
+.ctl label{font-size:11px;color:var(--grey)}
+.ctl select{border:none;font:inherit;font-weight:600;color:var(--dark);background:none;padding:2px 0;outline:none;cursor:pointer}
+.chip{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--grey)}
+.chip b{color:var(--dark)}
+/* grid & cards */
+.grid{display:grid;gap:16px;margin-bottom:16px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.g11{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.04);padding:16px 18px;min-width:0}
+.card h3{margin:0;font-size:14px;font-weight:600;color:var(--dark)}
+.card .sub{margin:3px 0 10px;font-size:12px;color:var(--grey)}
+.status{display:flex;align-items:center;justify-content:space-between;padding:16px 18px}
+.status .t{font-size:12px;color:var(--grey)} .status .n{font-size:30px;font-weight:600;margin-top:2px}
+.status .ic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center}
+.status .ic svg{width:22px;height:22px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.st-bad .n{color:var(--bad)} .st-bad .ic{background:#fbeae8} .st-bad .ic svg{stroke:var(--bad)}
+.st-warn .n{color:#b7811a} .st-warn .ic{background:#fcf4e2} .st-warn .ic svg{stroke:var(--warn)}
+.st-ok .n{color:var(--ok)} .st-ok .ic{background:var(--g4)} .st-ok .ic svg{stroke:var(--ok)}
+.st-zero .n{color:var(--lgrey)} .st-zero .ic{background:#f3f4f6} .st-zero .ic svg{stroke:var(--lgrey)}
+.st-sel{background:var(--dark);border-color:var(--dark)} .st-sel .t{color:#cfe8dc}
+.kpi .l{font-size:11.5px;color:var(--grey);line-height:1.3} .kpi .v{font-size:21px;font-weight:600;color:var(--dark);margin-top:4px}
+.kpi .u{font-size:12px;font-weight:500;color:var(--grey);margin-left:3px}
+.kpi .s{font-size:11.5px;color:var(--grey);margin-top:2px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.note{font-size:13px;line-height:1.6;color:#374151}
+.note p{margin:0 0 8px} .note p:last-child{margin:0}
+.plot{width:100%}
+.slider{display:flex;align-items:center;gap:12px;margin-top:6px}
+.slider input[type=range]{flex:1;accent-color:var(--g1)}
+.slider .hv{font-weight:600;color:var(--dark);min-width:52px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer;color:var(--dark)}
+.btn:hover{background:var(--g5)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--grey);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-weight:600;color:var(--grey);font-size:11.5px;border-bottom:1px solid var(--line);padding:8px 8px}
+td{padding:8px 8px;border-bottom:1px solid #f0f2f1;font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.pill.ok{background:var(--g4);color:var(--g1)} .pill.warn{background:#fcf4e2;color:#a06d0f} .pill.bad{background:#fbeae8;color:var(--bad)}
+.page{display:none} .page.active{display:block}
+.test{display:flex;flex-direction:column;gap:2px} .test .q{font-size:13px;color:#374151;margin:6px 0 8px;line-height:1.5;flex:1}
+.test .k{font-size:11px;color:var(--lgrey);text-transform:uppercase;letter-spacing:.05em;margin-top:4px} .test .vv{font-size:12.5px;color:#374151} .test .btn{margin-top:12px;align-self:flex-start}
+.method h4{margin:16px 0 6px;color:var(--dark);font-size:13.5px} .method h4:first-child{margin-top:0}
+.method ul{margin:0;padding-left:18px} .method li{margin:3px 0}
+code{background:var(--g5);padding:1px 5px;border-radius:4px;font-size:12px}
+footer{color:var(--lgrey);font-size:11.5px;margin-top:10px}
+@media (max-width:1250px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){
+  aside{width:200px;flex-basis:200px}
+  .g21,.g11,.g3,.g4,.g5{grid-template-columns:minmax(0,1fr)}
+  .g6{grid-template-columns:repeat(2,minmax(0,1fr))}
+  main{padding:18px 16px}
+}
+@media (max-width:760px){
+  .app{flex-direction:column}
+  aside{width:100%;flex-basis:auto;height:auto;position:sticky;top:0;z-index:10;padding:10px 12px;display:flex;gap:4px;overflow-x:auto;align-items:center;border-right:none;border-bottom:1px solid var(--line)}
+  .brand{padding:0 8px 0 0} .brand div{display:none} .navlabel{display:none}
+  .nav{width:auto;white-space:nowrap;padding:8px 10px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">
+    <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d8f3dc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
+    <div><b>RPF Simulator</b><span>LV feeder analytics</span></div>
+  </div>
+  <div class="navlabel">Project</div>
+  <button class="nav active" data-page="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>About the project</span></button>
+  <div class="navlabel">Analysis</div>
+  <button class="nav" data-page="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button>
+  <button class="nav" data-page="hosting"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Hosting capacity</span></button>
+  <button class="nav" data-page="mitigation"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/></svg><span>Voltage mitigation</span></button>
+  <button class="nav" data-page="ev"><svg viewBox="0 0 24 24"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg><span>EV charging</span></button>
+  <button class="nav" data-page="community"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.2c3 .2 6 2.1 6 5.8"/></svg><span>Energy community</span></button>
+  <div class="navlabel">Reference</div>
+  <button class="nav" data-page="method"><svg viewBox="0 0 24 24"><path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 8h6M8 12h6"/></svg><span>Methodology</span></button>
+</aside>
+
+<main>
+<div class="topbar">
+  <div><h1 id="title">Overview</h1><p id="subtitle"></p></div>
+  <div class="controls" id="controls"></div>
+</div>
+
+<!-- ============ ABOUT ============ -->
+<section class="page active" id="p-about">
+  <div class="grid g21">
+    <div class="card note"><h3>Project</h3><div class="sub">Why reverse power flow matters</div>
+      <p>Low-voltage (LV) distribution networks were designed for unidirectional power flow: from the MV network, through the MV/LV secondary substation, to the consumers. With high penetration of rooftop photovoltaics (PV), local generation exceeds local demand around midday and the surplus flows <b>upstream</b>, through the LV cables and the transformer, into the MV network. This is <b>reverse power flow</b>.</p>
+      <p>Reverse power flow causes a <b>voltage rise</b> along the feeder that is largest at the feeder end. When it exceeds the EN 50160 limit of 1.10 pu (253 V), PV inverters disconnect and equipment is stressed. It also changes the thermal loading of cables and transformers and the assumptions behind protection settings.</p>
+      <p>This project models a representative residential LV feeder in <b>Porto</b> with real solar and consumption data, quantifies reverse power flow and voltage rise, determines the PV hosting capacity, and compares technical solutions: battery storage, reactive power control, export limitation, smart EV charging and shared community storage.</p></div>
+    <div class="card note"><h3>How to use this dashboard</h3><div class="sub">Navigation and controls</div>
+      <p><b>Left menu</b>: one page per analysis. Start with <i>Overview</i>, then follow the pages in order.</p>
+      <p><b>Top-right selectors</b>: change the scenario of the current page (month and PV size in <i>Overview</i>, season and number of EVs in <i>EV charging</i>).</p>
+      <p><b>Charts</b>: hover to read values, click legend items to hide or show series, drag to zoom and double-click to reset.</p>
+      <p><b>Colour code</b> (bus voltage, EN 50160):</p>
+      <div class="legend" style="margin:4px 0 0;flex-direction:column;gap:4px"><span><span class="dot" style="background:var(--ok)"></span>0.92&ndash;1.08 pu: within limits</span>
+        <span><span class="dot" style="background:var(--warn)"></span>1.08&ndash;1.10 pu (or 0.90&ndash;0.92): alert band</span>
+        <span><span class="dot" style="background:var(--bad)"></span>&gt; 1.10 pu or &lt; 0.90 pu: violation</span></div>
+      <p style="margin-top:10px">1 pu = 230 V phase-to-neutral. All results are computed in Python with pandapower; see <i>Methodology</i>.</p></div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><h3>The modelled feeder</h3>
+    <div class="sub">Radial LV feeder with 12 households, each with rooftop PV; optional devices are added in the scenarios</div>
+    <div id="schematic" style="width:100%;overflow-x:auto"></div></div>
+  <h3 style="color:var(--dark);font-size:14px;margin:4px 0 10px">What is tested</h3>
+  <div class="grid g5" id="tests"></div>
+</section>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="page" id="p-overview">
+  <div class="grid g3" id="ov-status"></div>
+  <div class="grid g6" id="ov-kpis"></div>
+  <div class="grid g21">
+    <div class="card"><h3>Active power exchange at the MV/LV transformer</h3>
+      <div class="sub">P &gt; 0: import from MV grid &middot; P &lt; 0: reverse power flow towards MV</div>
+      <div id="ov-power" class="plot" style="height:330px"></div></div>
+    <div class="card"><h3>Daily energy balance of the feeder</h3>
+      <div class="sub">kWh/day, representative day of the selected month</div>
+      <div id="ov-donut" class="plot" style="height:330px"></div></div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><h3>Single-line diagram and voltage profile</h3>
+    <div class="sub">Bus voltages and cable-segment loading at the selected hour &middot; colour = compliance with EN 50160 (&plusmn;10 % U<sub>n</sub>)</div>
+    <div id="ov-sld" class="plot" style="height:130px"></div>
+    <div id="ov-profile" class="plot" style="height:270px"></div>
+    <div class="slider"><button class="btn" id="play">Play</button>
+      <input type="range" id="hour" min="0" max="23" step="1"><span class="hv" id="hourv"></span></div>
+  </div>
+  <div class="grid g11">
+    <div class="card"><h3>Voltage envelope over the day</h3><div class="sub">Maximum and minimum bus voltage on the feeder</div>
+      <div id="ov-env" class="plot" style="height:280px"></div></div>
+    <div class="card"><h3>Seasonal view</h3><div class="sub">Peak reverse power and maximum voltage per month (representative days)</div>
+      <div id="ov-year" class="plot" style="height:280px"></div></div>
+  </div>
+</section>
+
+<!-- ============ HOSTING ============ -->
+<section class="page" id="p-hosting">
+  <div class="grid g4" id="hc-kpis"></div>
+  <div class="grid g11">
+    <div class="card"><h3>U<sub>max</sub> map: NAYY 4x50 SE</h3><div class="sub">Maximum bus voltage (V) over the day, per PV penetration scenario</div>
+      <div id="hc-thin" class="plot" style="height:400px"></div></div>
+    <div class="card"><h3>U<sub>max</sub> map: NAYY 4x150 SE</h3><div class="sub">Same scenarios with a 150 mm&sup2; Al conductor</div>
+      <div id="hc-thick" class="plot" style="height:400px"></div></div>
+  </div>
+  <div class="grid g21">
+    <div class="card"><h3>U<sub>max</sub> versus installed PV capacity</h3><div class="sub">Each point is one scenario; the binding constraint is the 1.10 pu overvoltage limit</div>
+      <div id="hc-scatter" class="plot" style="height:320px"></div></div>
+    <div class="card note"><h3>Interpretation</h3><div class="sub">&nbsp;</div><div id="hc-text"></div></div>
+  </div>
+</section>
+
+<!-- ============ MITIGATION ============ -->
+<section class="page" id="p-mitigation">
+  <div class="grid g4" id="mi-status"></div>
+  <div class="grid g11">
+    <div class="card"><h3>U<sub>max</sub> on the feeder per strategy</h3><div class="sub">12 &times; 10 kWp, sunniest July day</div>
+      <div id="mi-v" class="plot" style="height:320px"></div></div>
+    <div class="card"><h3>Transformer active power per strategy</h3><div class="sub">Negative values: export to the MV network</div>
+      <div id="mi-p" class="plot" style="height:320px"></div></div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><h3>Strategy comparison</h3><div class="sub">Daily indicators</div><div id="mi-table"></div></div>
+  <div class="card note" id="mi-text"></div>
+</section>
+
+<!-- ============ EV ============ -->
+<section class="page" id="p-ev">
+  <div class="grid g4" id="ev-kpis"></div>
+  <div class="grid g11">
+    <div class="card"><h3>Voltage envelope with EV charging</h3><div class="sub">Solid: U<sub>min</sub> &middot; dotted: U<sub>max</sub></div>
+      <div id="ev-v" class="plot" style="height:320px"></div></div>
+    <div class="card"><h3>Maximum cable-segment loading</h3><div class="sub">Thermal limit: 100 % of I<sub>r</sub> (142 A)</div>
+      <div id="ev-l" class="plot" style="height:320px"></div></div>
+  </div>
+  <div class="grid g11">
+    <div class="card"><h3>U<sub>min</sub> versus EV penetration</h3><div class="sub">Uncoordinated vs PV-aligned charging</div>
+      <div id="ev-pen" class="plot" style="height:300px"></div></div>
+    <div class="card note" id="ev-text"></div>
+  </div>
+</section>
+
+<!-- ============ COMMUNITY ============ -->
+<section class="page" id="p-community">
+  <div class="grid g4" id="co-kpis"></div>
+  <div class="grid g11">
+    <div class="card"><h3>U<sub>max</sub> per storage configuration</h3><div class="sub">60 kWh in total in every configuration</div>
+      <div id="co-v" class="plot" style="height:320px"></div></div>
+    <div class="card"><h3>Self-sufficiency and peak export</h3><div class="sub">Self-sufficiency = 1 &minus; E<sub>import</sub> / E<sub>load</sub></div>
+      <div id="co-bar" class="plot" style="height:320px"></div></div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><h3>Configuration comparison</h3><div class="sub">Daily indicators</div><div id="co-table"></div></div>
+  <div class="card note" id="co-text"></div>
+</section>
+
+<!-- ============ METHOD ============ -->
+<section class="page" id="p-method">
+  <div class="grid g11">
+    <div class="card method" id="me-left"></div>
+    <div class="card method" id="me-right"></div>
+  </div>
+</section>
+<footer>Developed by <b style="color:var(--grey)">Sofia Reis Domingues</b> &middot; Generated with Python (pandapower, Plotly) &middot; Data: PVGIS &copy; European Union, JRC; E-Redes Open Data.</footer>
+</main>
+</div>
+
+<script>
+/*DATA_JSON*/
+const C = {dark:'#1b4332',g1:'#2d6a4f',g2:'#52b788',g3:'#95d5b2',g4:'#d8f3dc',grey:'#6b7280',lgrey:'#b8bec6',ok:'#40916c',warn:'#e0a526',bad:'#c0392b'};
+const VB = DATA.meta.v_base, H = [...Array(24).keys()];
+const FONT = {family:'system-ui,-apple-system,Segoe UI,Roboto,Arial',size:12,color:'#374151'};
+const CFG = {displaylogo:false,responsive:true,displayModeBar:false};
+function fixT(l){ for(const k in l){ if(/^[xy]axis/.test(k) && l[k] && typeof l[k].title==='string') l[k].title={text:l[k].title,standoff:8}; } return l; }
+const P = (id,d,l,c) => Plotly.react(id,d,fixT(l),c);
+const base = (o={}) => Object.assign({font:FONT,margin:{l:52,r:14,t:8,b:40},paper_bgcolor:'#fff',plot_bgcolor:'#fff',
+  hovermode:'x unified',showlegend:true,legend:{orientation:'h',y:-0.22,x:0,font:{size:11}},
+  xaxis:{gridcolor:'#f0f2f1',zeroline:false,linecolor:'#d1d5db'},yaxis:{gridcolor:'#f0f2f1',zeroline:false,linecolor:'#d1d5db'}},o);
+const hourAxis = {title:'Hour of day (local time)',dtick:2,range:[-0.3,23.3],gridcolor:'#f0f2f1',linecolor:'#d1d5db'};
+const st = pu => (pu>1.10||pu<0.90)?'bad':(pu>=1.08||pu<=0.92)?'warn':'ok';
+const stc = pu => C[st(pu)];
+const fmt = (x,d=1) => Number(x).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const limitShapes = (yref='y',inV=false) => [1.10,0.90].map(v=>({type:'line',xref:'paper',x0:0,x1:1,yref,y0:inV?v*VB:v,y1:inV?v*VB:v,line:{color:C.bad,width:1,dash:'dash'}}));
+const limitNotes = (yref='y',inV=false) => [[1.10,'U<sub>max</sub> 1.10 pu'],[0.90,'U<sub>min</sub> 0.90 pu']].map(([v,t])=>({xref:'paper',x:1,xanchor:'right',yref,y:inV?v*VB:v,yanchor:'bottom',text:t,showarrow:false,font:{size:10,color:C.bad}}));
+const ICON = {
+ bad:'<svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/></svg>',
+ warn:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>',
+ ok:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg>'};
+const statusCard = (cls,title,n,sub) => `<div class="card status st-${cls}${n===0?' st-zero':''}"><div><div class="t">${title}</div><div class="n">${n}</div><div class="t">${sub}</div></div><div class="ic">${ICON[cls]}</div></div>`;
+const kpi = (l,v,u,s='',col) => `<div class="card kpi"><div class="l">${l}</div><div class="v"${col?` style="color:${col}"`:''}>${v}<span class="u">${u}</span></div><div class="s">${s}</div></div>`;
+const pill = ok => `<span class="pill ${ok?'ok':'bad'}">${ok?'Compliant':'Violation'}</span>`;
+
+/* ---------------- navigation ---------------- */
+const PAGES = {
+ about:['Reverse Power Flow Simulator','Impact of rooftop PV on a residential LV feeder in Porto'],
+ overview:['Overview','LV feeder, 12 prosumers &middot; representative day of the selected month and PV size'],
+ hosting:['PV hosting capacity','Overvoltage-constrained hosting capacity, sunniest July day'],
+ mitigation:['Voltage mitigation strategies','Storage, reactive power control and active power curtailment'],
+ ev:['EV charging impact','Undervoltage and thermal loading with residential EV charging'],
+ community:['Energy community storage','Shared vs distributed battery storage (collective self-consumption, DL 15/2022)'],
+ method:['Methodology','Model, data, assumptions and limitations']};
+const rendered = {};
+function go(page){
+  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='p-'+page));
+  document.getElementById('title').innerHTML = PAGES[page][0];
+  document.getElementById('subtitle').innerHTML = PAGES[page][1];
+  renderControls(page);
+  if(!rendered[page]){ RENDER[page](); rendered[page]=true; }
+  document.querySelectorAll('#p-'+page+' .plot').forEach(el=>{ if(el.data) Plotly.Plots.resize(el); });
+}
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.page));
+
+const state = {month:6, kwp:String(DATA.pv_sizes[0]), hour:null, evSeason:'winter', evN:12};
+const MONTHS = () => DATA.scen[state.kwp];
+function renderControls(page){
+  const el = document.getElementById('controls');
+  const src = `<div class="chip">Solar: <b>${DATA.meta.source.solar}</b> &middot; Load: <b>${DATA.meta.source.load}</b></div>`;
+  if(page==='overview'){
+    el.innerHTML = src + `<div class="ctl"><label>PV per household</label><select id="sel-kwp">${DATA.pv_sizes.map(k=>`<option value="${k}" ${String(k)===state.kwp?'selected':''}>${k} kWp (${k*DATA.meta.n_homes} kWp total)</option>`).join('')}</select></div>
+      <div class="ctl"><label>Representative day</label><select id="sel-month">${MONTHS().map((m,i)=>`<option value="${i}" ${i===state.month?'selected':''}>${m.month} (clear-sky day)</option>`).join('')}</select></div>`;
+    document.getElementById('sel-month').onchange = e => { state.month=+e.target.value; state.hour=null; renderOverview(); };
+    document.getElementById('sel-kwp').onchange = e => { state.kwp=e.target.value; state.hour=null; renderOverview(); renderYear(); };
+  } else if(page==='ev'){
+    el.innerHTML = src + `<div class="ctl"><label>Season</label><select id="sel-season"><option value="winter" ${state.evSeason==='winter'?'selected':''}>Winter (Jan)</option><option value="summer" ${state.evSeason==='summer'?'selected':''}>Summer (Jul)</option></select></div>
+      <div class="ctl"><label>EVs on the feeder</label><select id="sel-evn">${DATA.ev.shares.map(n=>`<option value="${n}" ${n===state.evN?'selected':''}>${n} of 12 (${Math.round(n/12*100)} %)</option>`).join('')}</select></div>`;
+    document.getElementById('sel-season').onchange = e => { state.evSeason=e.target.value; renderEV(); };
+    document.getElementById('sel-evn').onchange = e => { state.evN=+e.target.value; renderEV(); };
+  } else el.innerHTML = src;
+}
+
+/* ---------------- overview ---------------- */
+function renderOverview(){
+  const m = MONTHS()[state.month], k = m.kpi;
+  if(state.hour===null) state.hour = k.worst_hour;
+  const vw = m.v[k.worst_hour];
+  const nb = vw.filter(v=>st(v)==='bad').length, nw = vw.filter(v=>st(v)==='warn').length, no = vw.length-nb-nw;
+  document.getElementById('ov-status').innerHTML =
+    statusCard('bad','Buses outside limits (&gt; 1.10 pu)',nb,`at ${k.worst_hour}:00, worst hour`)+
+    statusCard('warn','Buses in alert band (1.08&ndash;1.10 pu)',nw,`at ${k.worst_hour}:00`)+
+    statusCard('ok','Buses within limits',no,`of ${vw.length} LV buses`);
+  document.getElementById('ov-kpis').innerHTML =
+    kpi('Reverse power flow duration',k.reverse_h,'h/day','P<sub>trafo</sub> &lt; 0')+
+    kpi('Peak reverse power',fmt(k.p_export_max),'kW',`${fmt(k.e_export)} kWh exported`)+
+    kpi('U<sub>max</sub>',fmt(k.v_max_pu,3),'pu',`${fmt(k.v_max_pu*VB)} V`,stc(k.v_max_pu))+
+    kpi('U<sub>min</sub>',fmt(k.v_min_pu,3),'pu',`${fmt(k.v_min_pu*VB)} V`,stc(k.v_min_pu))+
+    kpi('Transformer loading (max)',fmt(k.trafo_load_max),'%',DATA.meta.trafo)+
+    kpi('Network losses',fmt(k.losses),'kWh/day','lines + transformer (incl. no-load)');
+
+  const neg = m.p_trafo.map(p=>Math.min(p,0)), pos = m.p_trafo.map(p=>Math.max(p,0));
+  P('ov-power',[
+    {x:H,y:neg,type:'scatter',mode:'none',fill:'tozeroy',name:'Reverse flow',hoverinfo:'skip',
+     fillgradient:{type:'vertical',colorscale:[[0,'rgba(45,106,79,0.55)'],[1,'rgba(149,213,178,0.08)']]}},
+    {x:H,y:pos,type:'scatter',mode:'none',fill:'tozeroy',name:'Import',hoverinfo:'skip',fillcolor:'rgba(107,114,128,0.12)'},
+    {x:H,y:m.pv,name:'P<sub>PV</sub> (feeder)',line:{color:C.g2,width:2},hovertemplate:'%{y:.1f} kW'},
+    {x:H,y:m.load,name:'P<sub>load</sub> (feeder)',line:{color:C.grey,width:2},hovertemplate:'%{y:.1f} kW'},
+    {x:H,y:m.p_trafo,name:'P<sub>trafo</sub>',line:{color:C.dark,width:3},hovertemplate:'%{y:.1f} kW'}],
+    base({xaxis:hourAxis,yaxis:{title:'Active power (kW)',gridcolor:'#f0f2f1',zeroline:true,zerolinecolor:'#9ca3af'}}),CFG);
+
+  P('ov-donut',[{type:'pie',hole:.62,sort:false,direction:'clockwise',
+    labels:['Self-consumed (behind the meter)','Shared within feeder','Exported to MV','Imported from MV'],
+    values:[k.e_self,k.e_shared,k.e_export,k.e_import],
+    marker:{colors:[C.dark,C.g2,C.g3,C.lgrey],line:{color:'#fff',width:2}},
+    textinfo:'percent',textfont:{size:11,color:'#fff'},hovertemplate:'%{label}<br>%{value:.1f} kWh<extra></extra>'}],
+    {font:FONT,margin:{l:10,r:10,t:10,b:10},showlegend:true,legend:{orientation:'h',y:-0.05,font:{size:11}},
+     annotations:[{text:`<b>${fmt(k.e_pv,0)}</b><br>kWh PV`,showarrow:false,font:{size:14,color:C.dark}}]},CFG);
+
+  const vmax = m.v.map(r=>Math.max(...r)), vmin = m.v.map(r=>Math.min(...r));
+  P('ov-env',[
+    {x:H,y:vmax,name:'U<sub>max</sub>',line:{color:C.dark,width:2.5},hovertemplate:'%{y:.4f} pu'},
+    {x:H,y:vmin,name:'U<sub>min</sub>',line:{color:C.g2,width:2.5},fill:'tonexty',fillcolor:'rgba(149,213,178,0.18)',hovertemplate:'%{y:.4f} pu'}],
+    base({xaxis:hourAxis,yaxis:{title:'Voltage (pu)',range:[0.88,1.12],gridcolor:'#f0f2f1'},shapes:limitShapes(),annotations:limitNotes()}),CFG);
+  drawHour();
+}
+function drawHour(){
+  const m = MONTHS()[state.month], h = state.hour, v = m.v[h], ld = m.line[h];
+  const n = v.length, d = DATA.meta.dist_m, xs = v.map((_,i)=>i*d);
+  const names = ['Transformer LV'].concat([...Array(n-1).keys()].map(i=>'Bus '+(i+1)));
+  const seg = ld.map((L,i)=>({x:[xs[i],xs[i+1]],y:[0,0],mode:'lines',hoverinfo:'text',showlegend:false,
+     text:`Segment ${i}–${i+1}: ${fmt(L)} % of I<sub>r</sub>`,
+     line:{width:2+L/15,color:L>100?C.bad:L>80?C.warn:'#cbd5e1'}}));
+  P('ov-sld',[...seg,
+    {x:xs,y:Array(n).fill(0),mode:'markers+text',showlegend:false,
+     marker:{size:v.map((_,i)=>i?16:22),symbol:v.map((_,i)=>i?'circle':'square'),color:v.map(stc),line:{color:'#fff',width:2}},
+     text:v.map(x=>fmt(x,3)),textposition:'top center',textfont:{size:10.5,color:'#374151'},cliponaxis:false,
+     customdata:names,hovertemplate:'%{customdata}<br>U = %{text} pu<extra></extra>'},
+    {x:xs.slice(1),y:Array(n-1).fill(-0.55),mode:'text',text:names.slice(1).map(s=>s.replace('Bus ','B')),textposition:'middle center',
+     textfont:{size:10,color:'#9ca3af'},hoverinfo:'skip',showlegend:false}],
+    {font:FONT,margin:{l:52,r:14,t:6,b:6},hovermode:'closest',xaxis:{visible:false,range:[-25,xs[n-1]+25]},
+     yaxis:{visible:false,range:[-1,1]},
+     annotations:[{x:0,y:-0.55,text:'MV/LV',showarrow:false,font:{size:10,color:C.grey}}],paper_bgcolor:'#fff',plot_bgcolor:'#fff'},CFG);
+  P('ov-profile',[
+    {x:xs,y:v.map(x=>x*VB),mode:'lines+markers',name:'U (V)',line:{color:C.dark,width:2.5},
+     marker:{size:8,color:v.map(stc)},customdata:v,hovertemplate:'%{x} m: %{y:.1f} V (%{customdata:.4f} pu)<extra></extra>'}],
+    base({showlegend:false,hovermode:'closest',xaxis:{title:'Distance from transformer (m)',gridcolor:'#f0f2f1',linecolor:'#d1d5db'},
+          yaxis:{title:'Phase-to-neutral voltage (V)',range:[200,262],gridcolor:'#f0f2f1'},
+          shapes:limitShapes('y',true).concat([{type:'line',xref:'paper',x0:0,x1:1,y0:VB,y1:VB,line:{color:'#cbd5e1',width:1}}]),
+          annotations:limitNotes('y',true)}),CFG);
+  const s = document.getElementById('hour'); s.value=h;
+  document.getElementById('hourv').textContent = String(h).padStart(2,'0')+':00';
+}
+let timer=null;
+function renderYear(){
+  const ms = MONTHS();
+  P('ov-year',[
+    {x:ms.map(m=>m.month),y:ms.map(m=>m.kpi.p_export_max),type:'bar',name:'Peak reverse power (kW)',marker:{color:C.g3},hovertemplate:'%{y:.1f} kW'},
+    {x:ms.map(m=>m.month),y:ms.map(m=>m.kpi.v_max_pu),name:'U<sub>max</sub> (pu)',yaxis:'y2',mode:'lines+markers',
+     line:{color:C.dark,width:2.5},marker:{color:ms.map(m=>stc(m.kpi.v_max_pu)),size:9},hovertemplate:'%{y:.4f} pu'}],
+    base({yaxis2:{title:'U<sub>max</sub> (pu)',overlaying:'y',side:'right',range:[1.0,1.12],dtick:0.02,tickformat:'.2f',showgrid:false},yaxis:{title:'Peak reverse power (kW)',gridcolor:'#f0f2f1'},
+          margin:{l:52,r:52,t:8,b:40}}),CFG);
+}
+function initOverview(){
+  const s=document.getElementById('hour');
+  s.oninput = e => { state.hour=+e.target.value; drawHour(); };
+  document.getElementById('play').onclick = e => {
+    if(timer){clearInterval(timer);timer=null;e.target.textContent='Play';return;}
+    e.target.textContent='Pause';
+    timer=setInterval(()=>{state.hour=(state.hour+1)%24;drawHour();},700);
+  };
+  renderOverview(); renderYear();
+}
+
+/* ---------------- hosting ---------------- */
+function renderHosting(){
+  const rows = DATA.hosting, cables=[...new Set(rows.map(r=>r.cable))];
+  const scale=[[0,C.g4],[0.45,C.g3],[0.62,'#f3e3a3'],[0.72,C.warn],[0.76,C.bad],[1,'#922b21']];
+  const hc = {};
+  cables.forEach((cb,i)=>{
+    const sub=rows.filter(r=>r.cable===cb), ks=[...new Set(sub.map(r=>r.kwp_per_home))], ns=[...new Set(sub.map(r=>r.homes_with_pv))];
+    const z=ns.map(n=>ks.map(k=>sub.find(r=>r.homes_with_pv===n&&r.kwp_per_home===k).max_voltage_V));
+    const okRows = sub.filter(r=>r.voltage_ok && r.max_cable_loading_pct<=100 && r.max_transformer_loading_pct<=100);
+    hc[cb] = {hc:Math.max(...okRows.map(r=>r.total_pv_kwp)), all:okRows.length===sub.length, vmax:Math.max(...sub.map(r=>r.max_voltage_V))};
+    P(i?'hc-thick':'hc-thin',[{type:'heatmap',z,x:ks.map(k=>k+' kWp'),y:ns.map(n=>n+' PV'),
+      text:z.map(r=>r.map(v=>v.toFixed(0))),texttemplate:'%{text}',textfont:{size:11},
+      colorscale:scale,zmin:230,zmax:262,xgap:2,ygap:2,showscale:i===1,
+      colorbar:{title:{text:'U<sub>max</sub> (V)',side:'right'},thickness:12,len:0.9},
+      hovertemplate:'%{y} prosumers × %{x}<br>U<sub>max</sub> = %{z:.1f} V<extra></extra>'}],
+      {font:FONT,margin:{l:62,r:i?60:14,t:6,b:44},xaxis:{title:'PV size per prosumer'},yaxis:{title:'Prosumers on the feeder'}},CFG);
+  });
+  const thin=hc[cables[0]], thick=hc[cables[1]];
+  document.getElementById('hc-kpis').innerHTML =
+    kpi('Hosting capacity, 4x50 mm&sup2;',thin.hc,'kWp',`${fmt(thin.hc/DATA.meta.n_homes)} kWp per prosumer`)+
+    kpi('Hosting capacity, 4x150 mm&sup2;',(thick.all?'&ge; ':'')+thick.hc,'kWp',thick.all?'no violation in tested range':'')+
+    kpi('U<sub>max</sub> worst case, 4x50',fmt(thin.vmax),'V',`${fmt(thin.vmax/VB,3)} pu`,thin.vmax>253?C.bad:C.ok)+
+    kpi('U<sub>max</sub> worst case, 4x150',fmt(thick.vmax),'V',`${fmt(thick.vmax/VB,3)} pu`,thick.vmax>253?C.bad:C.ok);
+  P('hc-scatter',cables.map((cb,i)=>{const s=rows.filter(r=>r.cable===cb);return {
+    x:s.map(r=>r.total_pv_kwp),y:s.map(r=>r.max_voltage_V/VB),mode:'markers',name:cb,
+    marker:{size:9,color:i?C.g2:C.dark,symbol:i?'diamond':'circle',opacity:.85},
+    text:s.map(r=>`${r.homes_with_pv} × ${r.kwp_per_home} kWp`),hovertemplate:'%{text}: %{y:.4f} pu<extra>'+cb+'</extra>'}}),
+    base({hovermode:'closest',xaxis:{title:'Installed PV on the feeder (kWp)',gridcolor:'#f0f2f1'},yaxis:{title:'U<sub>max</sub> (pu)',gridcolor:'#f0f2f1'},
+          shapes:[limitShapes()[0]],annotations:[limitNotes()[0]]}),CFG);
+  document.getElementById('hc-text').innerHTML = `<p>With ${DATA.meta.cable} segments of ${DATA.meta.dist_m} m, overvoltage is the binding constraint well before thermal limits: the feeder reaches 1.10 pu at roughly <b>${thin.hc} kWp</b>, while cable loading stays below 100 %.</p>
+  <p>Voltage rise is approximately &Delta;U &asymp; (R&middot;P + X&middot;Q)/U. LV cables have a high R/X ratio (&asymp; 7.7 for 4x50 Al), so the rise is dominated by the resistive term; increasing the cross-section to 150 mm&sup2; cuts R by a factor of &asymp; 3 and removes all violations in the tested range.</p>
+  <p>The hosting capacity is evaluated under balanced three-phase conditions; single-phase connections would reduce it.</p>`;
+}
+
+/* ---------------- mitigation ---------------- */
+function renderMitigation(){
+  const S=DATA.mitigation.summary, Hh=DATA.mitigation.hourly;
+  const names=S.map(s=>s.solution.replace(/^\d\.\s*/,'')), cols=[C.lgrey,C.grey,C.dark,C.g2,C.g1], dash=['solid','dash','solid','dashdot','dot'];
+  document.getElementById('mi-status').innerHTML = S.map((s,i)=>i===0?'':statusCard(s.voltage_ok?'ok':'bad',names[i],fmt(s.max_voltage_V/VB,3)+'<span class="u" style="font-size:13px"> pu</span>',
+      s.voltage_ok?`U<sub>max</sub> within limit`:`U<sub>max</sub> exceeds 1.10 pu`)).join('');
+  P('mi-v',Hh.map((h,i)=>({x:H,y:h.map(r=>r.v_max_pu),name:names[i],line:{color:cols[i],width:2.5,dash:dash[i]},hovertemplate:'%{y:.4f} pu'})),
+    base({xaxis:hourAxis,yaxis:{title:'U<sub>max</sub> (pu)',range:[1.0,1.13],gridcolor:'#f0f2f1'},shapes:[limitShapes()[0]],annotations:[limitNotes()[0]]}),CFG);
+  P('mi-p',Hh.map((h,i)=>({x:H,y:h.map(r=>r.transformer_kw),name:names[i],line:{color:cols[i],width:2.5,dash:dash[i]},hovertemplate:'%{y:.1f} kW'})),
+    base({xaxis:hourAxis,yaxis:{title:'P<sub>trafo</sub> (kW)',gridcolor:'#f0f2f1',zeroline:true,zerolinecolor:'#9ca3af'}}),CFG);
+  document.getElementById('mi-table').innerHTML = `<table><tr><th>Strategy</th><th class="num">U<sub>max</sub> (pu)</th><th class="num">U<sub>max</sub> (V)</th><th>Status</th>
+   <th class="num">Peak export (kW)</th><th class="num">E<sub>export</sub> (kWh)</th><th class="num">PV curtailed (kWh)</th><th class="num">Losses (kWh)</th><th class="num">Max cable loading (%)</th></tr>`+
+   S.map((s,i)=>`<tr><td><span class="dot" style="background:${cols[i]}"></span>${names[i]}</td><td class="num">${fmt(s.max_voltage_V/VB,4)}</td><td class="num">${fmt(s.max_voltage_V)}</td><td>${pill(s.voltage_ok)}</td>
+   <td class="num">${fmt(s.max_export_kw)}</td><td class="num">${fmt(s.exported_kwh)}</td><td class="num">${fmt(s.solar_thrown_away_kwh)}</td><td class="num">${fmt(s.losses_kwh)}</td><td class="num">${fmt(s.max_cable_loading_pct)}</td></tr>`).join('')+`</table>`;
+  document.getElementById('mi-text').innerHTML = `<h3>Technical notes</h3><div class="sub">&nbsp;</div>
+  <p><b>Greedy (rule-based) BESS</b>, 10 kWh / 5 kW per prosumer: charges with the first PV surplus and reaches full SoC before the PV peak, so U<sub>max</sub> is unchanged. <b>Forecast-based BESS</b>: charges only the surplus above a threshold computed from the day-ahead PV profile (peak shaving), keeping U<sub>max</sub> below 1.10 pu without curtailment.</p>
+  <p><b>Q(U) control</b> (EN 50549-1 type characteristic): Q = 0 for U &le; 1.05 pu, linear to Q = &minus;0.48&middot;P<sub>n</sub> (cos &phi; = 0.90 underexcited) at 1.09 pu. Effectiveness is limited by the high R/X ratio of LV cables and it increases reactive flows and losses.</p>
+  <p><b>Active power curtailment</b> (fixed export limit of 50 % of P<sub>n</sub>) is effective but discards PV energy.</p>`;
+}
+
+/* ---------------- EV ---------------- */
+function renderEV(){
+  const E=DATA.ev, s=state.evSeason, n=state.evN, modes=[['uncoordinated','Uncoordinated, 7.4 kW from 19:00',C.grey],['pv_aligned','PV-aligned, 2 kW 10:00–16:00',C.g1]];
+  const tr=[], tl=[];
+  modes.forEach(([m,lab,col])=>{const d=E.cases[`${s}|${n}|${m}`];
+    tr.push({x:H,y:d.v_min,name:lab+' · U<sub>min</sub>',line:{color:col,width:2.5},hovertemplate:'%{y:.4f} pu'});
+    tr.push({x:H,y:d.v_max,name:lab+' · U<sub>max</sub>',line:{color:col,width:1.5,dash:'dot'},hovertemplate:'%{y:.4f} pu',showlegend:false});
+    tl.push({x:H,y:d.line,name:lab,line:{color:col,width:2.5},hovertemplate:'%{y:.1f} %'});});
+  P('ev-v',tr,base({xaxis:hourAxis,yaxis:{title:'Voltage (pu)',range:[0.86,1.12],gridcolor:'#f0f2f1'},shapes:limitShapes(),annotations:limitNotes()}),CFG);
+  P('ev-l',tl,base({xaxis:hourAxis,yaxis:{title:'Loading (% of I<sub>r</sub>)',rangemode:'tozero',gridcolor:'#f0f2f1'},
+    shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:100,y1:100,line:{color:C.bad,width:1,dash:'dash'}}]}),CFG);
+  const u=E.cases[`${s}|${n}|uncoordinated`], a=E.cases[`${s}|${n}|pv_aligned`];
+  const umin=Math.min(...u.v_min), lmax=Math.max(...u.line), tmax=Math.max(...u.trafo);
+  document.getElementById('ev-kpis').innerHTML =
+    kpi('U<sub>min</sub>, uncoordinated',fmt(umin,3),'pu',`${fmt(umin*VB)} V`,stc(umin))+
+    kpi('Max cable loading, uncoordinated',fmt(lmax),'%','of I<sub>r</sub> = 142 A',lmax>100?C.bad:lmax>80?C.warn:C.ok)+
+    kpi('Max transformer loading',fmt(tmax),'%',DATA.meta.trafo)+
+    kpi('U<sub>min</sub>, PV-aligned',fmt(Math.min(...a.v_min),3),'pu',`max cable loading ${fmt(Math.max(...a.line))} %`,stc(Math.min(...a.v_min)));
+  P('ev-pen',modes.map(([m,lab,col])=>({x:E.shares,y:E.shares.map(k=>Math.min(...E.cases[`${s}|${k}|${m}`].v_min)),name:lab,
+     mode:'lines+markers',line:{color:col,width:2.5},marker:{size:8},hovertemplate:'%{x} EVs: %{y:.4f} pu'})),
+    base({hovermode:'closest',xaxis:{title:'Number of EVs (of 12 households)',dtick:3,gridcolor:'#f0f2f1'},yaxis:{title:'U<sub>min</sub> (pu)',range:[0.86,1.02],gridcolor:'#f0f2f1'},
+          shapes:[limitShapes()[1]],annotations:[limitNotes()[1]]}),CFG);
+  document.getElementById('ev-text').innerHTML = `<h3>Technical notes</h3><div class="sub">&nbsp;</div>
+  <p>Each EV requires 12 kWh/day (&asymp; 80 km). <b>Uncoordinated charging</b> at 7.4 kW coincides with the evening residential peak; with full penetration in winter the feeder reaches the 0.90 pu undervoltage limit and the first cable segment exceeds its thermal rating.</p>
+  <p><b>PV-aligned charging</b> (2 kW over 6 h) shifts the demand into the reverse-flow window: it absorbs local PV surplus, lowers U<sub>max</sub> and reduces segment loading. In practice this requires workplace-independent charging (home office, weekends) or smart-charging tariffs.</p>`;
+}
+
+/* ---------------- community ---------------- */
+function renderCommunity(){
+  const SHORT=['No BESS','Distributed BESS<br>(12 × 5 kWh)','Community BESS<br>at LV busbar','Community BESS<br>at feeder end'];
+  const S=DATA.community.summary, Hh=DATA.community.hourly, names=S.map(s=>s.option.replace(/^\d\.\s*/,'')), cols=[C.lgrey,C.g3,C.g2,C.dark];
+  document.getElementById('co-kpis').innerHTML = S.map((s,i)=>kpi(names[i],fmt(s.max_voltage_V/VB,3),'pu',
+     `self-sufficiency ${fmt(s.self_sufficiency_pct)} %`,stc(s.max_voltage_V/VB))).join('');
+  P('co-v',Hh.map((h,i)=>({x:H,y:h.map(r=>r.v_max_pu),name:names[i],line:{color:cols[i],width:2.5,dash:i===2?'dash':'solid'},hovertemplate:'%{y:.4f} pu'})),
+    base({xaxis:hourAxis,yaxis:{title:'U<sub>max</sub> (pu)',range:[1.0,1.13],gridcolor:'#f0f2f1'},shapes:[limitShapes()[0]],annotations:[limitNotes()[0]]}),CFG);
+  P('co-bar',[
+    {x:SHORT,y:S.map(s=>s.self_sufficiency_pct),type:'bar',name:'Self-sufficiency (%)',marker:{color:cols},text:S.map(s=>fmt(s.self_sufficiency_pct)+' %'),textposition:'outside',cliponaxis:false,hovertemplate:'%{y:.1f} %'},
+    {x:SHORT,y:S.map(s=>s.max_export_kw),name:'Peak export (kW)',yaxis:'y2',mode:'markers',marker:{symbol:'diamond',size:12,color:C.grey},hovertemplate:'%{y:.1f} kW'}],
+    base({hovermode:'closest',yaxis:{title:'Self-sufficiency (%)',range:[0,100],gridcolor:'#f0f2f1'},yaxis2:{title:'Peak export (kW)',overlaying:'y',side:'right',range:[0,100],dtick:20,showgrid:false},
+          xaxis:{tickfont:{size:10.5},tickangle:0},margin:{l:52,r:52,t:16,b:40}}),CFG);
+  document.getElementById('co-table').innerHTML = `<table><tr><th>Configuration</th><th class="num">U<sub>max</sub> (pu)</th><th>Status</th><th class="num">Self-sufficiency (%)</th>
+   <th class="num">Peak export (kW)</th><th class="num">E<sub>export</sub> (kWh)</th><th class="num">Max cable loading (%)</th><th class="num">Losses (kWh)</th></tr>`+
+   S.map((s,i)=>`<tr><td><span class="dot" style="background:${cols[i]}"></span>${names[i]}</td><td class="num">${fmt(s.max_voltage_V/VB,4)}</td><td>${pill(s.voltage_ok)}</td><td class="num">${fmt(s.self_sufficiency_pct)}</td>
+   <td class="num">${fmt(s.max_export_kw)}</td><td class="num">${fmt(s.exported_kwh)}</td><td class="num">${fmt(s.max_cable_loading_pct)}</td><td class="num">${fmt(s.losses_kwh)}</td></tr>`).join('')+`</table>`;
+  document.getElementById('co-text').innerHTML = `<h3>Technical notes</h3><div class="sub">&nbsp;</div>
+  <p>All storage configurations deliver the same energy benefit (self-sufficiency &asymp; ${fmt(S[1].self_sufficiency_pct,0)} % vs ${fmt(S[0].self_sufficiency_pct,0)} % without storage), since the community battery is dispatched on the aggregated feeder surplus with the same forecast-based peak-shaving rule.</p>
+  <p>The network impact depends on the <b>point of connection</b>. A BESS at the LV busbar of the secondary substation only relieves the transformer: the reverse current still flows through every cable segment, so U<sub>max</sub> at the feeder end is unchanged. Connected at the <b>feeder end</b>, it absorbs the surplus where the voltage rise accumulates and keeps U<sub>max</sub> within limits, with the lowest losses.</p>`;
+}
+
+/* ---------------- methodology ---------------- */
+function renderMethod(){
+  const M=DATA.meta;
+  document.getElementById('me-left').innerHTML = `<h4>Network model</h4><ul>
+   <li>External grid (MV, 20 kV) as slack bus, U = ${M.v_mv_pu} pu.</li>
+   <li>Secondary substation transformer: ${M.trafo} (u<sub>k</sub> = 6 %, u<sub>kr</sub> = 1.44 %, Dyn5).</li>
+   <li>Radial LV feeder with ${M.n_homes} buses, ${M.dist_m} m segments of ${M.cable} (R' = 0.642 &Omega;/km, X' = 0.083 &Omega;/km, I<sub>r</sub> = 142 A).</li>
+   <li>One prosumer per bus: constant-PQ load (cos &phi; = 0.98 ind., Q = 0.2&middot;P) and PV inverter at unity power factor (${M.pv_kwp} kWp base case; ${DATA.pv_sizes.join(', ')} kWp selectable in the Overview).</li></ul>
+   <h4>Solver</h4><ul><li>pandapower AC power flow (Newton-Raphson), balanced positive-sequence model, 24 hourly snapshots per scenario (quasi-static time series).</li>
+   <li>Q(U) control solved iteratively with damping until inverter set-points converge.</li></ul>
+   <h4>Compliance limits</h4><ul><li>EN 50160: 0.90 &le; U &le; 1.10 pu (207&ndash;253 V). Alert band used in the dashboard: U &ge; 1.08 pu or U &le; 0.92 pu.</li>
+   <li>Thermal: cable loading &le; 100 % of I<sub>r</sub>; transformer &le; 100 % of S<sub>n</sub>.</li></ul>`;
+  document.getElementById('me-right').innerHTML = `<h4>Input data</h4><ul>
+   <li>PV: hourly output of 1 kWp in Porto (41.15&deg; N, 8.61&deg; W), 30&deg; tilt, south-facing, 14 % system losses, year 2023, PVGIS (JRC). The clear-sky day of each month (maximum daily yield) is used as the representative day.</li>
+   <li>Load: hourly consumption of postal code 4250 (Porto), E-Redes Open Data, Nov 2022&ndash;Sep 2023 (October interpolated). Shape normalised and scaled to 2,900 kWh/year per household; &plusmn;30 % random scaling and &plusmn;1 h shift per household for diversity.</li></ul>
+   <h4>Assumptions and limitations</h4><ul>
+   <li>Balanced three-phase model: single-phase connections and neutral-point shift are not represented, so overvoltages are likely underestimated.</li>
+   <li>Hourly resolution: sub-hourly PV variability (cloud transients) is not captured.</li>
+   <li>Postal-code load data include non-residential customers; a smoothed (diversified) profile is used.</li>
+   <li>No on-load tap changer at the secondary substation; fixed MV voltage.</li></ul>
+   <h4>Reproducibility</h4><ul><li><code>python src/fetch_porto_data.py</code> &rarr; <code>python src/run_all.py</code> &rarr; <code>python src/make_dashboard.py</code></li></ul>`;
+}
+
+function renderAbout(){
+  const W=1100,Hh=300,y0=200,x0=250,dx=(W-x0-60)/12, M=DATA.meta;
+  let g='';
+  // MV network pylon
+  g+=`<g stroke="${C.grey}" stroke-width="1.6" fill="none"><path d="M40 ${y0} L60 110 L80 ${y0} M47 170 L73 170 M52 140 L68 140 M60 110 L60 98 M44 122 L76 122"/></g>
+      <text x="60" y="${y0+24}" text-anchor="middle" class="lb">MV network</text><text x="60" y="${y0+40}" text-anchor="middle" class="lb2">20 kV, U = ${M.v_mv_pu} pu</text>`;
+  g+=`<line x1="80" y1="${y0}" x2="140" y2="${y0}" stroke="${C.grey}" stroke-width="2"/>`;
+  // transformer
+  g+=`<circle cx="152" cy="${y0}" r="14" fill="none" stroke="${C.dark}" stroke-width="2"/><circle cx="170" cy="${y0}" r="14" fill="none" stroke="${C.dark}" stroke-width="2"/>
+      <text x="161" y="${y0-40}" text-anchor="middle" class="lb">MV/LV transformer</text><text x="161" y="${y0-25}" text-anchor="middle" class="lb2">250 kVA, 20/0.4 kV</text>`;
+  // LV busbar + feeder
+  g+=`<line x1="184" y1="${y0}" x2="${x0}" y2="${y0}" stroke="${C.dark}" stroke-width="2"/><line x1="${x0}" y1="${y0-14}" x2="${x0}" y2="${y0+14}" stroke="${C.dark}" stroke-width="5"/>
+      <line x1="${x0}" y1="${y0}" x2="${x0+12*dx}" y2="${y0}" stroke="${C.dark}" stroke-width="2.5"/>`;
+  for(let i=1;i<=12;i++){
+    const x=x0+i*dx, top=y0-118;
+    g+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${top+62}" stroke="${C.grey}" stroke-width="1.3"/>
+        <circle cx="${x}" cy="${y0}" r="4.5" fill="${C.dark}"/>
+        <path d="M${x-17} ${top+62} V${top+30} L${x} ${top+14} L${x+17} ${top+30} V${top+62} Z" fill="#fff" stroke="${C.dark}" stroke-width="1.5"/>
+        <path d="M${x-15} ${top+29} L${x} ${top+16} L${x+3} ${top+19} L${x-12} ${top+32} Z" fill="${C.g2}" stroke="${C.g1}" stroke-width=".8"/>
+        <rect x="${x-4}" y="${top+48}" width="8" height="14" fill="none" stroke="${C.grey}" stroke-width="1"/>
+        <text x="${x}" y="${y0+20}" text-anchor="middle" class="lb2">B${i}</text>`;
+  }
+  // dimensions and annotations
+  g+=`<path d="M${x0} ${y0+36} H${x0+dx}" stroke="${C.lgrey}" stroke-width="1" marker-start="url(#tick)" marker-end="url(#tick)"/>
+      <text x="${x0+dx/2}" y="${y0+52}" text-anchor="middle" class="lb2">${M.dist_m} m</text>
+      <text x="${x0+6.5*dx}" y="${y0+52}" text-anchor="middle" class="lb2">${M.cable}, 12 segments, ${12*M.dist_m} m in total</text>`;
+  // reverse flow arrow + voltage rise
+  g+=`<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="${C.g1}"/></marker>
+      <marker id="tick" markerWidth="2" markerHeight="10" refX="1" refY="5"><line x1="1" y1="0" x2="1" y2="10" stroke="${C.lgrey}"/></marker>
+      <linearGradient id="vr" x1="0" x2="1"><stop offset="0" stop-color="${C.ok}"/><stop offset=".75" stop-color="${C.warn}"/><stop offset="1" stop-color="${C.bad}"/></linearGradient></defs>
+      <line x1="${x0+12*dx-10}" y1="${y0+76}" x2="${x0+20}" y2="${y0+76}" stroke="${C.g1}" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="${x0+6*dx}" y="${y0+92}" text-anchor="middle" class="lb" fill="${C.g1}">Reverse power flow at midday (PV surplus)</text>
+      <rect x="${x0+2*dx}" y="${y0-150}" width="${10*dx}" height="6" rx="3" fill="url(#vr)"/>
+      <text x="${x0+2*dx}" y="${y0-156}" class="lb2">Voltage rise along the feeder: lowest near the transformer, highest at the feeder end</text>`;
+  // community BESS positions
+  [[x0,'Community BESS (option 1)'],[x0+12*dx,'Community BESS (option 2)']].forEach(([x,t],j)=>{
+    g+=`<rect x="${x-22}" y="${y0+104}" width="44" height="18" rx="3" fill="#fff" stroke="${C.g2}" stroke-dasharray="3 2"/>
+        <text x="${x}" y="${y0+117}" text-anchor="middle" class="lb2" fill="${C.g1}">BESS</text>
+        <text x="${x}" y="${y0+136}" text-anchor="${j?'end':'middle'}" class="lb2">${t}</text>
+        <line x1="${x}" y1="${y0+5}" x2="${x}" y2="${y0+104}" stroke="${C.g2}" stroke-dasharray="3 2"/>`;});
+  document.getElementById('schematic').innerHTML = `<svg viewBox="0 0 ${W} ${Hh+50}" style="width:100%;min-width:760px;height:auto;font-family:inherit">
+    <style>.lb{font-size:12px;fill:#374151;font-weight:600}.lb2{font-size:11px;fill:#6b7280}</style>${g}
+    <g transform="translate(6,6)"><rect width="300" height="62" rx="8" fill="#f6f8f7" stroke="#e5e7eb"/>
+      <text x="12" y="20" class="lb">Each household (B1&ndash;B12)</text>
+      <text x="12" y="37" class="lb2">Load: E-Redes profile, 2,900 kWh/yr &middot; PV ${DATA.pv_sizes.join('/')} kWp</text>
+      <text x="12" y="53" class="lb2">Optional: home BESS, Q(U), export limit, EV charger</text></g></svg>`;
+  const T=[
+   ['overview','Overview','When and how much does power flow in reverse, and how high does the voltage get?','Month (12 clear-sky days), PV size 6&ndash;12 kWp','P<sub>trafo</sub>, U<sub>max</sub>/U<sub>min</sub>, energy balance, losses'],
+   ['hosting','Hosting capacity','How much PV can the feeder host before violating 1.10 pu?','0&ndash;12 PV systems &times; 2&ndash;12 kWp, 2 cable sections','U<sub>max</sub> map, hosting capacity (kWp)'],
+   ['mitigation','Voltage mitigation','Which measure keeps U<sub>max</sub> within limits at 12 &times; 10 kWp?','Rule-based BESS, forecast BESS, Q(U), export limit','U<sub>max</sub>, export, curtailed energy, losses'],
+   ['ev','EV charging','Does evening EV charging cause undervoltage or overloads?','0&ndash;12 EVs, 7.4 kW at 19:00 vs 2 kW at midday','U<sub>min</sub>, cable and transformer loading'],
+   ['community','Energy community','Shared or distributed storage, and where to connect it?','12 &times; 5 kWh vs 60 kWh at busbar / feeder end','Self-sufficiency, U<sub>max</sub>, peak export']];
+  document.getElementById('tests').innerHTML = T.map(([pg,t,q,v,o])=>`<div class="card test"><h3>${t}</h3>
+    <p class="q">${q}</p><div class="k">Variables</div><div class="vv">${v}</div><div class="k">Outputs</div><div class="vv">${o}</div>
+    <button class="btn" onclick="go('${pg}')">Open page &rarr;</button></div>`).join('');
+}
+const RENDER = {about:renderAbout,overview:initOverview,hosting:renderHosting,mitigation:renderMitigation,ev:renderEV,community:renderCommunity,method:renderMethod};
+window.addEventListener('resize',()=>document.querySelectorAll('.page.active .plot').forEach(el=>{if(el.data)Plotly.Plots.resize(el);}));
+go('about');
+</script>
+</body>
+</html>
