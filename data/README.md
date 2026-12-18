@@ -1,13 +1,8 @@
 # Data
 
-Created by `python src/fetch_porto_data.py`. If these files are deleted, the
-scenarios fall back to synthetic curves.
+- `porto_pv_hourly.csv`: hourly output of 1 kWp of solar panels in Porto, 2023 (PVGIS).
+- `porto_load_hourly.csv`: hourly consumption of postal code 4250 in Porto, Nov 2022 to Sep 2023 (E-Redes Open Data).
 
-| File | What | Source |
-|---|---|---|
-| `porto_pv_hourly.csv` | Hourly output of 1 kWp of solar panels in Porto (41.15 N, 8.61 W), 30° tilt facing south, 14 % losses, year 2023. Local time. | [PVGIS](https://re.jrc.ec.europa.eu/pvg_tools/en/), © European Union, JRC |
-| `porto_load_hourly.csv` | Hourly electricity consumption of postal code 4250 (Porto), Nov 2022 to Sep 2023, kWh. Local time. | [E-Redes Open Data](https://e-redes.opendatasoft.com/explore/dataset/consumos_horario_codigo_postal/), consumption per postal code |
+The E-Redes data is the total of the whole postal code, so only the shape of the curve is used, scaled to 2,900 kWh per year per house.
 
-Note: the E-Redes values are the **sum of all customers** in the postal code
-(homes, but also shops and services). We only use the *shape* of the curve and
-scale it to a typical home (2,900 kWh per year).
+Both files can be downloaded again with `python src/fetch_porto_data.py`.
