@@ -4,8 +4,7 @@ Simulation of a residential low-voltage feeder in Porto with rooftop solar panel
 
 The simulation is done in Python with pandapower. Solar data comes from PVGIS and consumption data from E-Redes Open Data.
 
-Interactive dashboard: [dashboard.html](dashboard.html) (download and open in a browser).
-Live version: https://sofiareisd.github.io/reverse-power-flow-sim/dashboard.html
+Interactive dashboard: https://sofiareisd.github.io/reverse-power-flow-sim/dashboard.html
 
 ## The network
 
